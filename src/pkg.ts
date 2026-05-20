@@ -28,6 +28,7 @@ export interface PackageManifest {
   dependencies?: { [name: string]: string }
   devDependencies?: { [name: string]: string }
   peerDependencies?: { [name: string]: string }
+  resolutions?: { [name: string]: string }
   yalc: Partial<{
     sig: boolean
     signature: boolean
@@ -92,6 +93,9 @@ export function writePackageManifest(workingDir: string, pkg: PackageManifest) {
   }
   if (pkg.devDependencies) {
     pkg.devDependencies = sortDependencies(pkg.devDependencies)
+  }
+  if (pkg.resolutions) {
+    pkg.resolutions = sortDependencies(pkg.resolutions)
   }
   const indent = pkg.__Indent
   delete pkg.__Indent

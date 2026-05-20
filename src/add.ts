@@ -30,6 +30,7 @@ export interface AddPackagesOptions {
   pure?: boolean
   restore?: boolean
   workspace?: boolean
+  resolution?: boolean
   workingDir: string
 }
 
@@ -180,35 +181,48 @@ export const addPackages = async (
           ? 'workspace:*'
           : protocol + values.yalcPackagesFolder + '/' + pkg.name
 
-        const dependencies = localPkg.dependencies || {}
-        const devDependencies = localPkg.devDependencies || {}
-        let depsObj = options.dev ? devDependencies : dependencies
-
-        if (options.dev) {
-          if (dependencies[pkg.name]) {
-            replacedVersion = dependencies[pkg.name]
-            delete dependencies[pkg.name]
+        if (options.resolution) {
+          const resolutions = localPkg.resolutions || {}
+          if (resolutions[pkg.name] !== localAddress) {
+            replacedVersion = resolutions[pkg.name] || ''
+            resolutions[pkg.name] = localAddress
+            localPkg.resolutions = resolutions
+            localPkgUpdated = true
           }
+          replacedVersion =
+            replacedVersion == localAddress ? '' : replacedVersion
         } else {
-          if (!dependencies[pkg.name]) {
-            if (devDependencies[pkg.name]) {
-              depsObj = devDependencies
+          const dependencies = localPkg.dependencies || {}
+          const devDependencies = localPkg.devDependencies || {}
+          let depsObj = options.dev ? devDependencies : dependencies
+
+          if (options.dev) {
+            if (dependencies[pkg.name]) {
+              replacedVersion = dependencies[pkg.name]
+              delete dependencies[pkg.name]
+            }
+          } else {
+            if (!dependencies[pkg.name]) {
+              if (devDependencies[pkg.name]) {
+                depsObj = devDependencies
+              }
             }
           }
-        }
 
-        if (depsObj[pkg.name] !== localAddress) {
-          replacedVersion = replacedVersion || depsObj[pkg.name]
-          depsObj[pkg.name] = localAddress
-          localPkg.dependencies =
-            depsObj === dependencies ? dependencies : localPkg.dependencies
-          localPkg.devDependencies =
-            depsObj === devDependencies
-              ? devDependencies
-              : localPkg.devDependencies
-          localPkgUpdated = true
+          if (depsObj[pkg.name] !== localAddress) {
+            replacedVersion = replacedVersion || depsObj[pkg.name]
+            depsObj[pkg.name] = localAddress
+            localPkg.dependencies =
+              depsObj === dependencies ? dependencies : localPkg.dependencies
+            localPkg.devDependencies =
+              depsObj === devDependencies
+                ? devDependencies
+                : localPkg.devDependencies
+            localPkgUpdated = true
+          }
+          replacedVersion =
+            replacedVersion == localAddress ? '' : replacedVersion
         }
-        replacedVersion = replacedVersion == localAddress ? '' : replacedVersion
       }
 
       if (pkg.bin && (options.link || options.linkDep)) {

@@ -175,6 +175,26 @@ yargs
     },
   })
   .command({
+    command: 'add-resolution',
+    describe: 'Add package from yalc repo to the project resolutions',
+    builder: () => {
+      return yargs
+        .boolean(['file', 'link', ...updateFlags])
+        .default(rcArgs)
+        .help(true)
+    },
+    handler: (argv) => {
+      return addPackages(argv._.slice(1), {
+        linkDep: argv.link,
+        restore: argv.restore,
+        pure: argv.pure,
+        resolution: true,
+        update: argv.update || argv.upgrade,
+        workingDir: process.cwd(),
+      })
+    },
+  })
+  .command({
     command: 'link',
     describe: 'Link package from yalc repo to the project',
     builder: () => {
